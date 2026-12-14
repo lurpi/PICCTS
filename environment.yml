@@ -13,4 +13,5 @@ dependencies:
   - h5py
   - jupyterlab
   - notebook
-  - pycte==0.1.4
+  - pip:
+    - pycte==0.1.4
