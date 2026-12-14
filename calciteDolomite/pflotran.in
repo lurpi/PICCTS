@@ -1,4 +1,14 @@
-#Description: calcite-dolomite test case
+#Description: CalciteDolomite test case, PFLOTRAN transport of the element totals for PYCTE + xGEMS
+# Built from pycte/Examples/CalciteDolomite/pflotran.in (PYCTE 0.1.4). Changes, marked [changed] below:
+#  - DATASET files: testpycte.h5 (the file PYCTE writes; the shipped input named testPiccts.h5), duplicate O_init removed
+#  - grid of 101 cells of 5 mm (0 to 0.505 m), as the 5 mm node spacing of the nativeTransport runs
+#  - inlet totals computed from the test case's inlet solution (12 digits; the shipped H and O were rounded)
+#  - outlet: zero gradient instead of a Dirichlet condition
+#  - LONGITUDINAL_DISPERSIVITY 0.0042 m = 0.0067 m - dx/2: PFLOTRAN's implicit upwind scheme adds about dx/2 = 2.5 mm
+#    of numerical dispersivity, and it has no van Leer limiter in its active solvers
+#  - output in HDF5 (TECPLOT keeps 7 digits only, too few for the H and O totals)
+#  - maximum time step 5 s within each coupling step (time restarts at 0 at every PYCTE call)
+# PYCTE rewrites FINAL_TIME and TIMES to the coupling time step at every call.
 
 SIMULATION
   SIMULATION_TYPE SUBSURFACE
@@ -34,138 +44,80 @@ END
 
 SPECIFIED_VELOCITY
   UNIFORM? YES
-  #DATASET 5.69333e-4 0.d0 0.d0 m/yr
   DATASET 9.375e-6 0.d0 0.d0 m/s
 END
 
 # == chemistry ================================================================
+# element totals of PYCTE (MultiCompoundTransport), speciation-less species of baitDB.txt
 CHEMISTRY
   PRIMARY_SPECIES
     H+
-
-    Cprim
-    Caprim
-    Clprim
-    Hprim
-    Mgprim
-    Oprim
-
-    
+    Cpycte
+    Capycte
+    Clpycte
+    Hpycte
+    Mgpycte
+    Opycte
   /
   SECONDARY_SPECIES
     OH-
-    #CO3--
-    #CO2(aq)
-    #CaOH+
-    #CaCO3(aq)
-    #CaHCO3+
-    #CaCl+
-    #MgCO3(aq)
-    #MgHCO3+
-    #MgCl+
-    #HCl(aq)
-    #KCl(aq)
-    #NaCl(aq)
-    #NaOH(aq)
   /
-  #PASSIVE_GAS_SPECIES
-  #  CO2(g)
-  #/
-  #MINERALS
-  #  Halite
-  #/
- #
-  #MINERAL_KINETICS
-  #  Halite
-  #    RATE_CONSTANT 1.e-30
-  #  /
-  #/
-  #SORPTION
-  #  ION_EXCHANGE_RXN
-  #    #MINERAL Halite
-  #    CEC 71.004  ! mol/m^3
-  #    CATIONS
-  #      Na+   7.94328
-  #      Ca++  1. REFERENCE
-  #      Mg++  1.44544
-  #    /
-  #  /
-  #/
-  #DATABASE /volatile/home/al274877/PICCTS/databasePflotran/hanford.dat
-  DATABASE ../databasePflotran/baitDB.txt
+  DATABASE baitDB.txt
   LOG_FORMULATION
-  ACTIVITY_COEFFICIENTS ! NEWTON_ITERATION
+  ACTIVITY_COEFFICIENTS
   MOLAL
-  
   OUTPUT
-    Cprim
-    Caprim
-    Clprim
-    Hprim
-    Mgprim
-    Oprim
-
-  #SECONDARY_SPECIES
-  #Tracer
-  #TOTAL_SORBED
-  #All
-  #FREE_ION
+    Cpycte
+    Capycte
+    Clpycte
+    Hpycte
+    Mgpycte
+    Opycte
     TOTAL
   /
 END
 
 # == reference variables ======================================================
-REFERENCE_POROSITY 0.61d0
+REFERENCE_POROSITY 1.d0
 
 # == discretization ===========================================================
+# [changed] 101 cells of 5 mm; cell centres 0.0025 ... 0.5025 m (x column of icPflotran.txt)
 GRID
   TYPE STRUCTURED
   NXYZ 101 1 1
   BOUNDS
     0.d0 0.d0 0.d0
-    0.5d0 1.d0 1.d0
+    0.505d0 1.d0 1.d0
   /
 END
 
 # == fluid properties =========================================================
 FLUID_PROPERTY
-  DIFFUSION_COEFFICIENT 0 #1.d-9
+  DIFFUSION_COEFFICIENT 0.d0
 END
 
 # == material properties ======================================================
+# porosity 1: the specified velocity is the pore velocity 9.375e-6 m/s of the benchmark
 MATERIAL_PROPERTY HD
   ID 1
-  POROSITY 1 # 0.61
-  TORTUOSITY 1.0
-  LONGITUDINAL_DISPERSIVITY 0.0067
-  #PERMEABILITY
-  #  PERM_ISO 5.43d-13
-  /
-#END
+  POROSITY 1.d0
+  TORTUOSITY 1.d0
+  # [changed] 0.0067 m - dx/2 (compensates the numerical dispersion of the upwind scheme)
+  LONGITUDINAL_DISPERSIVITY 0.0042
+/
 
 # == output ===================================================================
 OUTPUT
-
-  TIMES s 525
-  #PRINT_COLUMN_IDS
-  #PERIODIC_OBSERVATION TIMESTEP 1
-  #PERIODIC TIMESTEP 1
-  #PERIODIC TIME 0.04 y
-  #SCREEN PERIODIC 10
-  #FORMAT HDF5
-  FORMAT TECPLOT POINT
-  #VELOCITIES
+  TIMES s 533.333333333333
+  # [changed] HDF5: double precision
+  FORMAT HDF5
 END
 
 # == times ====================================================================
 TIME
-  FINAL_TIME 525 s
-  INITIAL_TIMESTEP_SIZE 1. s
-  MAXIMUM_TIMESTEP_SIZE 20. s
-  MAXIMUM_TIMESTEP_SIZE 1. s at 10200. s
-  MAXIMUM_TIMESTEP_SIZE 20. s at 10350 s
-  MAXIMUM_TIMESTEP_SIZE 1. s at 33300 s
-  MAXIMUM_TIMESTEP_SIZE 20. s at 33600 s
+  FINAL_TIME 533.333333333333 s
+  INITIAL_TIMESTEP_SIZE 1.d0 s
+  MAXIMUM_TIMESTEP_SIZE 5.d0 s
 END
 
 # == regions ==================================================================
@@ -179,22 +131,18 @@ END
 REGION west
   FACE WEST
   COORDINATES
-    0. 0. 0.
-    0. 1. 1.
+    0.d0 0.d0 0.d0
+    0.d0 1.d0 1.d0
   /
 END
 
 REGION east
   FACE EAST
   COORDINATES
-    0.5 0. 0.
-    0.5 1. 1.
+    0.505d0 0.d0 0.d0
+    0.505d0 1.d0 1.d0
   /
 END
-
-#OBSERVATION
-#  REGION east
-#END
 
 # == transport conditions =====================================================
 TRANSPORT_CONDITION Initial
@@ -204,19 +152,19 @@ TRANSPORT_CONDITION Initial
   /
 END
 
-TRANSPORT_CONDITION east
-  TYPE DIRICHLET
-  CONSTRAINT_LIST
-    0.d0 Initial
-  /
-END
-
+# constant-concentration inlet (benchmark setting)
 TRANSPORT_CONDITION west
   TYPE DIRICHLET
   CONSTRAINT_LIST
-    0.d0    Inlet1
-    #10307.1 Inlet2
-    #33498.2 Inlet3
+    0.d0 Inlet1
+  /
+END
+
+# [changed] free outflow
+TRANSPORT_CONDITION east
+  TYPE ZERO_GRADIENT
+  CONSTRAINT_LIST
+    0.d0 Inlet1
   /
 END
 
@@ -226,12 +174,12 @@ INITIAL_CONDITION Initial
   REGION all
 END
 
-BOUNDARY_CONDITION
+BOUNDARY_CONDITION west
   TRANSPORT_CONDITION west
   REGION west
 END
 
-BOUNDARY_CONDITION
+BOUNDARY_CONDITION east
   TRANSPORT_CONDITION east
   REGION east
 END
@@ -243,65 +191,56 @@ STRATA
 END
 
 # == transport constraints ====================================================
+# cell values come from testpycte.h5, written by PYCTE before every PFLOTRAN call
 CONSTRAINT Initial
   CONCENTRATIONS
-    Cprim 1.227524e-4 T DATASET C_init
-    Caprim 3.405e-4 T DATASET Ca_init
-    Clprim 2.08e-8 T DATASET Cl_init
-    Hprim 111.016747 T DATASET H_init
-    Mgprim 1e-8 T DATASET Mg_init
-    Oprim 55.508342 T DATASET O_init
-    
-H+ 1e-7 T
-
-    /
-  #MINERALS
-  #  Halite        0.5 1.
-  #/
+    Cpycte  1.d-8 T DATASET C_init
+    Capycte 1.d-8 T DATASET Ca_init
+    Clpycte 1.d-8 T DATASET Cl_init
+    Hpycte  111.d0 T DATASET H_init
+    Mgpycte 1.d-8 T DATASET Mg_init
+    Opycte  55.5d0 T DATASET O_init
+    H+ 1.d-7 T
+  /
 END
 
+# [changed] testpycte.h5 (was testPiccts.h5)
 DATASET C_init
-	HDF5_DATASET_NAME Ci
-	FILENAME testPiccts.h5
+  HDF5_DATASET_NAME Ci
+  FILENAME testpycte.h5
 END
 DATASET Ca_init
-	HDF5_DATASET_NAME Cai
-	FILENAME testPiccts.h5
+  HDF5_DATASET_NAME Cai
+  FILENAME testpycte.h5
 END
 DATASET Cl_init
-	HDF5_DATASET_NAME Cli
-	FILENAME testPiccts.h5
+  HDF5_DATASET_NAME Cli
+  FILENAME testpycte.h5
 END
 DATASET H_init
-	HDF5_DATASET_NAME Hi
-	FILENAME testPiccts.h5
-END
-DATASET O_init
-	HDF5_DATASET_NAME Oi
-	FILENAME testPiccts.h5
+  HDF5_DATASET_NAME Hi
+  FILENAME testpycte.h5
 END
 DATASET Mg_init
-	HDF5_DATASET_NAME Mgi
-	FILENAME testPiccts.h5
+  HDF5_DATASET_NAME Mgi
+  FILENAME testpycte.h5
 END
 DATASET O_init
-	HDF5_DATASET_NAME Oi
-	FILENAME testPiccts.h5
+  HDF5_DATASET_NAME Oi
+  FILENAME testpycte.h5
 END
 
+# [changed] inlet totals of the test case's inlet solution (mol/kgw), from prepareInputs.py
 CONSTRAINT Inlet1
   CONCENTRATIONS
-    Cprim 1e-8 T
-    Caprim 1e-8 T
-    Clprim 2e-3 T
-    Hprim 111.016747 T
-    Mgprim 1e-3 T
-    Oprim 55.508393 T
-    
-H+ 1e-7 T
-
- /
+    Cpycte  9.993988678035e-09 T
+    Capycte 1.000001828055e-08 T
+    Clpycte 2.000000000000e-03 T
+    Hpycte  1.110167467058e+02 T
+    Mgpycte 1.000024087772e-03 T
+    Opycte  5.550837340699e+01 T
+    H+ 1.d-7 T
+  /
 END
-
 
 END_SUBSURFACE
