@@ -1,0 +1,246 @@
+#Description: CalciteDolomite test case, PFLOTRAN transport of the element totals for PYCTE + xGEMS
+# Built from pycte/Examples/CalciteDolomite/pflotran.in (PYCTE 0.1.4). Changes, marked [changed] below:
+#  - DATASET files: testpycte.h5 (the file PYCTE writes; the shipped input named testPiccts.h5), duplicate O_init removed
+#  - grid of 101 cells of 5 mm (0 to 0.505 m), as the 5 mm node spacing of the nativeTransport runs
+#  - inlet totals computed from the test case's inlet solution (12 digits; the shipped H and O were rounded)
+#  - outlet: zero gradient instead of a Dirichlet condition
+#  - LONGITUDINAL_DISPERSIVITY 0.0042 m = 0.0067 m - dx/2: PFLOTRAN's implicit upwind scheme adds about dx/2 = 2.5 mm
+#    of numerical dispersivity, and it has no van Leer limiter in its active solvers
+#  - output in HDF5 (TECPLOT keeps 7 digits only, too few for the H and O totals)
+#  - maximum time step 5 s within each coupling step (time restarts at 0 at every PYCTE call)
+# PYCTE rewrites FINAL_TIME and TIMES to the coupling time step at every call.
+
+SIMULATION
+  SIMULATION_TYPE SUBSURFACE
+  PROCESS_MODELS
+    SUBSURFACE_TRANSPORT transport
+      MODE GIRT
+    /
+  /
+END
+
+SUBSURFACE
+
+#=========================== numerical methods ================================
+NUMERICAL_METHODS TRANSPORT
+
+  TIMESTEPPER
+    TS_ACCELERATION 8
+    MAX_STEPS 100000
+  /
+
+  NEWTON_SOLVER
+    PRECONDITIONER_MATRIX_TYPE AIJ
+    RTOL 1.d-8
+    ATOL 1.d-8
+    STOL 1.d-30
+  /
+
+  LINEAR_SOLVER
+    SOLVER DIRECT
+  /
+
+END
+
+SPECIFIED_VELOCITY
+  UNIFORM? YES
+  DATASET 9.375e-6 0.d0 0.d0 m/s
+END
+
+# == chemistry ================================================================
+# element totals of PYCTE (MultiCompoundTransport), speciation-less species of baitDB.txt
+CHEMISTRY
+  PRIMARY_SPECIES
+    H+
+    Cpycte
+    Capycte
+    Clpycte
+    Hpycte
+    Mgpycte
+    Opycte
+  /
+  SECONDARY_SPECIES
+    OH-
+  /
+  DATABASE baitDB.txt
+  LOG_FORMULATION
+  ACTIVITY_COEFFICIENTS
+  MOLAL
+  OUTPUT
+    Cpycte
+    Capycte
+    Clpycte
+    Hpycte
+    Mgpycte
+    Opycte
+    TOTAL
+  /
+END
+
+# == reference variables ======================================================
+REFERENCE_POROSITY 1.d0
+
+# == discretization ===========================================================
+# [changed] 101 cells of 5 mm; cell centres 0.0025 ... 0.5025 m (x column of icPflotran.txt)
+GRID
+  TYPE STRUCTURED
+  NXYZ 101 1 1
+  BOUNDS
+    0.d0 0.d0 0.d0
+    0.505d0 1.d0 1.d0
+  /
+END
+
+# == fluid properties =========================================================
+FLUID_PROPERTY
+  DIFFUSION_COEFFICIENT 0.d0
+END
+
+# == material properties ======================================================
+# porosity 1: the specified velocity is the pore velocity 9.375e-6 m/s of the benchmark
+MATERIAL_PROPERTY HD
+  ID 1
+  POROSITY 1.d0
+  TORTUOSITY 1.d0
+  # [changed] 0.0067 m - dx/2 (compensates the numerical dispersion of the upwind scheme)
+  LONGITUDINAL_DISPERSIVITY 0.0042
+/
+
+# == output ===================================================================
+OUTPUT
+  TIMES s 533.333333333333
+  # [changed] HDF5: double precision
+  FORMAT HDF5
+END
+
+# == times ====================================================================
+TIME
+  FINAL_TIME 533.333333333333 s
+  INITIAL_TIMESTEP_SIZE 1.d0 s
+  MAXIMUM_TIMESTEP_SIZE 5.d0 s
+END
+
+# == regions ==================================================================
+REGION all
+  COORDINATES
+    -1.d20 -1.d20 -1.d20
+    1.d20 1.d20 1.d20
+  /
+END
+
+REGION west
+  FACE WEST
+  COORDINATES
+    0.d0 0.d0 0.d0
+    0.d0 1.d0 1.d0
+  /
+END
+
+REGION east
+  FACE EAST
+  COORDINATES
+    0.505d0 0.d0 0.d0
+    0.505d0 1.d0 1.d0
+  /
+END
+
+# == transport conditions =====================================================
+TRANSPORT_CONDITION Initial
+  TYPE DIRICHLET
+  CONSTRAINT_LIST
+    0.d0 Initial
+  /
+END
+
+# constant-concentration inlet (benchmark setting)
+TRANSPORT_CONDITION west
+  TYPE DIRICHLET
+  CONSTRAINT_LIST
+    0.d0 Inlet1
+  /
+END
+
+# [changed] free outflow
+TRANSPORT_CONDITION east
+  TYPE ZERO_GRADIENT
+  CONSTRAINT_LIST
+    0.d0 Inlet1
+  /
+END
+
+# == couplers =================================================================
+INITIAL_CONDITION Initial
+  TRANSPORT_CONDITION Initial
+  REGION all
+END
+
+BOUNDARY_CONDITION west
+  TRANSPORT_CONDITION west
+  REGION west
+END
+
+BOUNDARY_CONDITION east
+  TRANSPORT_CONDITION east
+  REGION east
+END
+
+# == stratigraphy =============================================================
+STRATA
+  MATERIAL HD
+  REGION all
+END
+
+# == transport constraints ====================================================
+# cell values come from testpycte.h5, written by PYCTE before every PFLOTRAN call
+CONSTRAINT Initial
+  CONCENTRATIONS
+    Cpycte  1.d-8 T DATASET C_init
+    Capycte 1.d-8 T DATASET Ca_init
+    Clpycte 1.d-8 T DATASET Cl_init
+    Hpycte  111.d0 T DATASET H_init
+    Mgpycte 1.d-8 T DATASET Mg_init
+    Opycte  55.5d0 T DATASET O_init
+    H+ 1.d-7 T
+  /
+END
+
+# [changed] testpycte.h5 (was testPiccts.h5)
+DATASET C_init
+  HDF5_DATASET_NAME Ci
+  FILENAME testpycte.h5
+END
+DATASET Ca_init
+  HDF5_DATASET_NAME Cai
+  FILENAME testpycte.h5
+END
+DATASET Cl_init
+  HDF5_DATASET_NAME Cli
+  FILENAME testpycte.h5
+END
+DATASET H_init
+  HDF5_DATASET_NAME Hi
+  FILENAME testpycte.h5
+END
+DATASET Mg_init
+  HDF5_DATASET_NAME Mgi
+  FILENAME testpycte.h5
+END
+DATASET O_init
+  HDF5_DATASET_NAME Oi
+  FILENAME testpycte.h5
+END
+
+# [changed] inlet totals of the test case's inlet solution (mol/kgw), from prepareInputs.py
+CONSTRAINT Inlet1
+  CONCENTRATIONS
+    Cpycte  9.993988678035e-09 T
+    Capycte 1.000001828055e-08 T
+    Clpycte 2.000000000000e-03 T
+    Hpycte  1.110167467058e+02 T
+    Mgpycte 1.000024087772e-03 T
+    Opycte  5.550837340699e+01 T
+    H+ 1.d-7 T
+  /
+END
+
+END_SUBSURFACE
