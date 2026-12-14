@@ -11,3 +11,6 @@ dependencies:
   - openpyxl
   - jupyter
   - h5py
+  - jupyterlab
+  - notebook
+  - pycte==0.1.4
