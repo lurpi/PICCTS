@@ -63,7 +63,7 @@ CHEMISTRY
     OH-
   /
   DATABASE baitDB.txt
-  LOG_FORMULATION
+  # LOG_FORMULATION # it may induce oscillations
   ACTIVITY_COEFFICIENTS
   MOLAL
   OUTPUT
@@ -160,7 +160,7 @@ TRANSPORT_CONDITION west
   /
 END
 
-# [changed] free outflow
+# free outflow
 TRANSPORT_CONDITION east
   TYPE ZERO_GRADIENT
   CONSTRAINT_LIST
@@ -204,7 +204,7 @@ CONSTRAINT Initial
   /
 END
 
-# [changed] testpycte.h5 (was testPiccts.h5)
+# testpycte.h5 
 DATASET C_init
   HDF5_DATASET_NAME Ci
   FILENAME testpycte.h5
@@ -230,7 +230,7 @@ DATASET O_init
   FILENAME testpycte.h5
 END
 
-# [changed] inlet totals of the test case's inlet solution (mol/kgw), from prepareInputs.py
+# inlet totals of the test case's inlet solution (mol/kgw), from prepareInputs.py
 CONSTRAINT Inlet1
   CONCENTRATIONS
     Cpycte  9.993988678035e-09 T
@@ -238,7 +238,7 @@ CONSTRAINT Inlet1
     Clpycte 2.000000000000e-03 T
     Hpycte  1.110167467058e+02 T
     Mgpycte 1.000024087772e-03 T
-    Opycte  5.550837340699e+01 T
+    Opycte  5.550857340699e+01 T # was 5.550837340699e+01, added 2e-4 mol/kgw to provide a bit of buffer
     H+ 1.d-7 T
   /
 END
