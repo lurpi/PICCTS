@@ -13,3 +13,4 @@ Now available for testing purposes in an online Jupyter notebook (no log require
 
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/lurpi/PICCTS/bind-pflotran?urlpath=%2Fdoc%2Ftree%2FREADME.md)
 
+Testing jupyter with transport coupled [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/lurpi/PICCTS/bind-pflotran?urlpath=%2Fdoc%2Ftree%2Fhttps%3A%2F%2Fgithub.com%2Flurpi%2FPICCTS%2Fblob%2Fbind-pflotran%2FcalciteDolomite%2FPFLOTRAN_CalciteDolomite.ipynb)
